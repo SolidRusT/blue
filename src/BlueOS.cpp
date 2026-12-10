@@ -346,6 +346,7 @@ void BlueOS::UnregisterForTicks( IBlueEvents *cb, void* cookie )
 }
 
 
+#if defined(_WIN32) || defined(__APPLE__)
 void _Py_FatalErrorFunc( const char* _func, const char* msg )
 {
 	CCP_LOGERR_CH( s_chOS, "Py_FatalError: %s", msg );
@@ -358,6 +359,7 @@ void _Py_FatalErrorFunc( const char* _func, const char* msg )
 	__builtin_unreachable();
 #endif
 }
+#endif
 
 //--------------------------------------------------------------------
 // Frame rate is capped at ~100 max frames per second (10ms per frame).
