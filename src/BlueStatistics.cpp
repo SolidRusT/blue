@@ -211,6 +211,7 @@ void BlueStatistics::StartTelemetry( const std::string& server )
 	StartTimedTelemetry( server, 0 );
 }
 
+#if CCP_TELEMETRY_ENABLED && CCP_STACKLESS
 void TelemetryEventHandler( CcpTelemetryEvent event, void* userdata )
 {
 	if ( event == CCP_TELEMETRY_STARTED && s_isTelemetryPythonCaptureEnabled ) {
@@ -237,6 +238,7 @@ void TelemetryEventHandler( CcpTelemetryEvent event, void* userdata )
 		CcpUnregisterTelemetryEventHandler( TelemetryEventHandler, nullptr );
 	}
 }
+#endif
 
 void BlueStatistics::StartTelemetryFromConfig( BlueStatisticsTelemetryConfig* config )
 {
@@ -251,7 +253,9 @@ void BlueStatistics::StartTelemetryFromConfig( BlueStatisticsTelemetryConfig* co
 		};
 
 		CcpStartTelemetry( coreTelemetryConfig );
+#if CCP_TELEMETRY_ENABLED && CCP_STACKLESS
 		CcpRegisterTelemetryEventHandler( TelemetryEventHandler, nullptr );
+#endif
 	}
 }
 
@@ -259,7 +263,9 @@ void BlueStatistics::StartTimedTelemetry( const std::string& server, float sampl
 {
 	using namespace std::chrono;
 	CcpStartTelemetry( CcpTelemetryConfig{ server, duration_cast<milliseconds>( duration<float>(samplePeriod) ) } );
+#if CCP_TELEMETRY_ENABLED && CCP_STACKLESS
 	CcpRegisterTelemetryEventHandler( TelemetryEventHandler, nullptr );
+#endif
 }
 
 void BlueStatistics::StartTelemetryDump( const std::string& dumpFolder, float samplePeriod )
@@ -315,6 +321,7 @@ void BlueStatistics::UpdateTelemetry()
 #endif
 }
 
+#if CCP_TELEMETRY_ENABLED && CCP_STACKLESS
 void SwitchToFiber( PyTaskletObject* to )
 {
 	if( !to || SchedulerAPI()->PyTasklet_IsMain( to ) )
@@ -327,6 +334,7 @@ void SwitchToFiber( PyTaskletObject* to )
 		CcpTelemetrySetActiveFiber( taskletName );
 	}
 }
+#endif
 
 #if CCP_STACKLESS
 void BlueStatistics::OnTaskletSwitch( PyObject* _from, PyObject* _to )
