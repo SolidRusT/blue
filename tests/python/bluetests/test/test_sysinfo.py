@@ -234,7 +234,8 @@ class TestOs(unittest.TestCase):
         else:
             return
         self.assertEqual(blue.sysinfo.os.majorVersion, platformVersion[0])
-        self.assertEqual(blue.sysinfo.os.minorVersion, platformVersion[1])
+        expectedMinor = platformVersion[1] if len(platformVersion) > 1 else 0
+        self.assertEqual(blue.sysinfo.os.minorVersion, expectedMinor)
         if len(platformVersion) > 2:  # platform.mac_ver() doesn't provide a buildNumber
             self.assertEqual(blue.sysinfo.os.buildNumber, platformVersion[2])
 

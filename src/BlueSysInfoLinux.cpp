@@ -196,24 +196,28 @@ std::wstring BlueSysInfo::GetUserDocumentsDirectory() const
 std::wstring BlueSysInfo::GetSharedApplicationDataDirectory() const
 {
 	const char* xdgDataHome = std::getenv( "XDG_DATA_HOME" );
+	const char* home = std::getenv( "HOME" );
 
 	std::string sharedApplicationDataPath;
-
-	if( xdgDataHome )
+	if( xdgDataHome && *xdgDataHome )
 	{
 		sharedApplicationDataPath = xdgDataHome;
 	}
-	else
+	else if( home && *home )
 	{
-		// Fallback to ~/.local/share if XDG not found
-		const char* home = std::getenv( "HOME" );
-		if( !home )
-		{
-			return L"";
-		}
 		sharedApplicationDataPath = std::string( home ) + "/.local/share";
 	}
-	return ToWide( sharedApplicationDataPath );
+
+	std::error_code error;
+	if( !sharedApplicationDataPath.empty() && std::filesystem::is_directory( sharedApplicationDataPath, error ) )
+	{
+		return ToWide( sharedApplicationDataPath );
+	}
+	if( home && *home && std::filesystem::is_directory( home, error ) )
+	{
+		return ToWide( home );
+	}
+	return L"/tmp";
 }
 
 std::wstring BlueSysInfo::GetUserApplicationDataDirectory() const
@@ -223,7 +227,12 @@ std::wstring BlueSysInfo::GetUserApplicationDataDirectory() const
 
 std::wstring BlueSysInfo::GetSharedFontsDirectory() const
 {
-	return L"/usr/share/fonts";
+	std::error_code error;
+	if( std::filesystem::is_directory( "/usr/share/fonts", error ) )
+	{
+		return L"/usr/share/fonts";
+	}
+	return L"/usr/share";
 }
 
 std::wstring BlueSysInfo::GetSystemFontsDirectory() const
