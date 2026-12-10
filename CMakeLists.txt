@@ -324,6 +324,9 @@ target_include_directories(Blue
 )
 set_target_properties(Blue PROPERTIES CXX_VISIBILITY_PRESET hidden)
 set_target_properties(Blue PROPERTIES OUTPUT_NAME "blue")
+if(LINUX)
+    set_target_properties(Blue PROPERTIES INSTALL_RPATH "$ORIGIN")
+endif()
 
 # Provide tests and an install target iff this is the top level project only
 if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
@@ -378,19 +381,30 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
         endif()
 
         separate_arguments(PYTHON_TESTS UNIX_COMMAND ${PYTHON_TESTS_STR})
+        if(LINUX)
+            get_filename_component(SCHEDULER_INSTALL_PREFIX "${carbon-scheduler_DIR}/../.." ABSOLUTE)
+            get_filename_component(CARBONIO_INSTALL_PREFIX "${carbon-io_DIR}/../.." ABSOLUTE)
+        endif()
         foreach(PYTHON_TEST ${PYTHON_TESTS})
             message(STATUS "Found test ${PYTHON_TEST}")
-            add_test(NAME ${PYTHON_TEST}
-                COMMAND ${exefile_tool} /inherit /buildflavor=$<LOWER_CASE:$<CONFIG>> /py -m bluetests -v ${PYTHON_TEST}
-                WORKING_DIRECTORY ${TESTS_WORKING_DIRECTORY}
-            )
+            if(LINUX AND NOT exefile_tool)
+                add_test(NAME ${PYTHON_TEST}
+                    COMMAND $<TARGET_FILE:BluePythonTestRunner> -m bluetests -v ${PYTHON_TEST}
+                    WORKING_DIRECTORY ${TESTS_WORKING_DIRECTORY}
+                )
+            else()
+                add_test(NAME ${PYTHON_TEST}
+                    COMMAND ${exefile_tool} /inherit /buildflavor=$<LOWER_CASE:$<CONFIG>> /py -m bluetests -v ${PYTHON_TEST}
+                    WORKING_DIRECTORY ${TESTS_WORKING_DIRECTORY}
+                )
+            endif()
             if(WIN32)
                 set_tests_properties(${PYTHON_TEST} PROPERTIES ENVIRONMENT  "PYTHONPATH=$<TARGET_FILE_DIR:Blue>\;${CMAKE_CURRENT_SOURCE_DIR}/python\;${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin\;${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib\;${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/python\;${Python3_STDLIB};BUILDFLAVOR=$<LOWER_CASE:$<CONFIG>>")
-            elseif (APPLE OR LINUX)
-                if(LINUX)
-                    set_tests_properties(${PYTHON_TEST} PROPERTIES ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:Blue>")
-                endif()
+            elseif (APPLE)
                  set_tests_properties(${PYTHON_TEST} PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/tests/python:$<TARGET_FILE_DIR:Blue>:${CMAKE_CURRENT_SOURCE_DIR}/python:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/python3.12/lib-dynload:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/python:${Python3_STDLIB};BUILDFLAVOR=$<LOWER_CASE:$<CONFIG>>")
+            elseif (LINUX)
+                set_tests_properties(${PYTHON_TEST} PROPERTIES ENVIRONMENT_MODIFICATION "LD_LIBRARY_PATH=path_list_prepend:$<TARGET_FILE_DIR:Blue>")
+                set_tests_properties(${PYTHON_TEST} PROPERTIES ENVIRONMENT "PYTHONPATH=${CMAKE_CURRENT_SOURCE_DIR}/tests/python:$<TARGET_FILE_DIR:Blue>:${CMAKE_CURRENT_SOURCE_DIR}/python:${SCHEDULER_INSTALL_PREFIX}/bin/python:${SCHEDULER_INSTALL_PREFIX}/lib:${SCHEDULER_INSTALL_PREFIX}/bin:${CARBONIO_INSTALL_PREFIX}/lib:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib:$<IF:$<CONFIG:Debug>,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/debug/lib/python3.12/lib-dynload,${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/lib/python3.12/lib-dynload>:${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/bin/python:${Python3_STDLIB};BUILDFLAVOR=$<LOWER_CASE:$<CONFIG>>")
             else()
                 message(FATAL_ERROR "Unsupported platform")
             endif ()
@@ -434,6 +448,9 @@ if(CMAKE_PROJECT_NAME STREQUAL PROJECT_NAME)
 
         install(FILES carbon-blueConfig.cmake DESTINATION ${CMAKE_INSTALL_PREFIX}/share/carbon-blue)
         install(DIRECTORY python/bluepycore DESTINATION bin/python)
+        if(LINUX)
+            install(FILES "$<TARGET_FILE:CcpCore>" DESTINATION lib)
+        endif()
     endif ()
 
     install(DIRECTORY include DESTINATION . FILES_MATCHING PATTERN "*.h")

@@ -36,6 +36,10 @@ protected:
 		static wchar_t packagePath[2048] = {};
 		static wchar_t modulePath[2048] = {};
 		static wchar_t extensionPath[2048] = {};
+		static wchar_t schedulerPackagePath[2048] = {};
+		static wchar_t schedulerLibPath[2048] = {};
+		static wchar_t schedulerExtensionPath[2048] = {};
+		static wchar_t carbonIoExtensionPath[2048] = {};
 		static wchar_t resPath[2048] = {};
 
 		const char* envPythonPath = std::getenv( "PYTHON_STDLIB" );
@@ -55,6 +59,10 @@ protected:
 		{
 			GTEST_FAIL() << "Could not find `IMPORT_PATH` environment variable, thus the test fixture cannot be initialized.\n";
 		}
+#if __linux__
+		const char* envSchedulerPrefix = std::getenv( "SCHEDULER_INSTALL_PREFIX" );
+		const char* envCarbonIoPrefix = std::getenv( "CARBONIO_INSTALL_PREFIX" );
+#endif
 
 #if WIN32
 		// Python package directory
@@ -81,6 +89,22 @@ protected:
 		PyWideStringList_Append( &config.module_search_paths, packagePath );
 		PyWideStringList_Append( &config.module_search_paths, extensionPath );
 		PyWideStringList_Append( &config.module_search_paths, modulePath );
+#if __linux__
+		if( envSchedulerPrefix && *envSchedulerPrefix )
+		{
+			swprintf( schedulerPackagePath, sizeof( schedulerPackagePath ) / sizeof( *schedulerPackagePath ), L"%s/bin/python", envSchedulerPrefix );
+			swprintf( schedulerLibPath, sizeof( schedulerLibPath ) / sizeof( *schedulerLibPath ), L"%s/lib", envSchedulerPrefix );
+			swprintf( schedulerExtensionPath, sizeof( schedulerExtensionPath ) / sizeof( *schedulerExtensionPath ), L"%s/bin", envSchedulerPrefix );
+			PyWideStringList_Append( &config.module_search_paths, schedulerPackagePath );
+			PyWideStringList_Append( &config.module_search_paths, schedulerLibPath );
+			PyWideStringList_Append( &config.module_search_paths, schedulerExtensionPath );
+		}
+		if( envCarbonIoPrefix && *envCarbonIoPrefix )
+		{
+			swprintf( carbonIoExtensionPath, sizeof( carbonIoExtensionPath ) / sizeof( *carbonIoExtensionPath ), L"%s/lib", envCarbonIoPrefix );
+			PyWideStringList_Append( &config.module_search_paths, carbonIoExtensionPath );
+		}
+#endif
 		PyWideStringList_Append( &config.module_search_paths, pythonPath );
 
 		config.module_search_paths_set = 1;

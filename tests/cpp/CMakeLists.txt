@@ -30,6 +30,21 @@ target_link_libraries(BlueCppUnitTests
     Python3::Python
 )
 
+if(LINUX)
+    get_filename_component(SCHEDULER_INSTALL_PREFIX "${carbon-scheduler_DIR}/../.." ABSOLUTE)
+    get_filename_component(CARBONIO_INSTALL_PREFIX "${carbon-io_DIR}/../.." ABSOLUTE)
+    target_sources(Blue PRIVATE BluePythonTestSupport.cpp)
+    add_executable(BluePythonTestRunner BluePythonTestRunner.cpp)
+    target_link_libraries(BluePythonTestRunner PRIVATE Blue)
+    set_target_properties(BluePythonTestRunner PROPERTIES
+        INSTALL_RPATH "$ORIGIN/../lib"
+    )
+    install(TARGETS BluePythonTestRunner
+        EXPORT BlueTargets
+        RUNTIME DESTINATION bin
+    )
+endif()
+
 if(CMAKE_IMPORT_LIBRARY_SUFFIX)
     add_custom_command(TARGET BlueCppUnitTests POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy $<TARGET_RUNTIME_DLLS:BlueCppUnitTests> $<TARGET_FILE_DIR:BlueCppUnitTests>
@@ -48,6 +63,8 @@ gtest_discover_tests(BlueCppUnitTests
             # import dependencies installed through vcpkg.
             ENVIRONMENT "PYTHON_STDLIB=${Python3_STDLIB}"
             ENVIRONMENT "IMPORT_PATH=${VCPKG_IMPORT_PREFIX}"
+            ENVIRONMENT "SCHEDULER_INSTALL_PREFIX=${SCHEDULER_INSTALL_PREFIX}"
+            ENVIRONMENT "CARBONIO_INSTALL_PREFIX=${CARBONIO_INSTALL_PREFIX}"
             ENVIRONMENT "BUILDFLAVOR=$<LOWER_CASE:$<CONFIG>>"
         WORKING_DIRECTORY $<TARGET_FILE_DIR:BlueCppUnitTests>
 )
