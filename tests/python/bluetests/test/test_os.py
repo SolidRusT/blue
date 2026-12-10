@@ -21,7 +21,9 @@ class TestGetExeFilePids(unittest.TestCase):
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Executable naming differs per platform')
     def testIncludesCurrentProcess(self):
-        # The tests run inside exefile, so this process must be found
+        # When running under a custom test runner instead of exefile, the process name will not match
+        if 'exefile' not in os.path.basename(os.path.realpath('/proc/self/exe')).lower():
+            self.skipTest('Requires exefile host process')
         self.assertIn(os.getpid(), blue.os.GetExeFilePids())
 
     @unittest.skipUnless(sys.platform.startswith('linux'), 'Executable naming differs per platform')

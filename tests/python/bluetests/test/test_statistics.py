@@ -33,11 +33,16 @@ class TestBlueStatistics(unittest.TestCase):
         self.assertEqual(config.captureDuration, 42)
         self.assertEqual(config.trackMemory, True)
 
+    def _requireTelemetryEnabled(self, blue):
+        if not hasattr(blue.statistics, "StartTelemetry"):
+            self.skipTest("Telemetry is disabled in this build")
+
     def test_registerTelemetryCategory(self):
         """
         Test registering a Telemetry category.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         testColor = blue.BlueTelemetryColor.Tomato
 
@@ -54,6 +59,7 @@ class TestBlueStatistics(unittest.TestCase):
         color it ends up with is the very same color it was registered with.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         first = blue.statistics.RegisterTelemetryCategory(
             "test category with a color", blue.BlueTelemetryColor.Tomato
@@ -81,6 +87,7 @@ class TestBlueStatistics(unittest.TestCase):
         color it was first registered with.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         first = blue.statistics.RegisterTelemetryCategory(
             "test category registered twice", blue.BlueTelemetryColor.Tomato
@@ -119,6 +126,7 @@ class TestBlueStatistics(unittest.TestCase):
         blue itself, and categories registered from Python.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         blue.statistics.RegisterTelemetryCategory("test category in category list")
 
@@ -146,6 +154,7 @@ class TestBlueStatistics(unittest.TestCase):
         active afterwards.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
@@ -165,6 +174,7 @@ class TestBlueStatistics(unittest.TestCase):
         adding to them.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
@@ -183,6 +193,7 @@ class TestBlueStatistics(unittest.TestCase):
         Test that the categories can be handed over in any kind of sequence, not just a list.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
@@ -199,6 +210,7 @@ class TestBlueStatistics(unittest.TestCase):
         Test that an empty sequence deactivates every category.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
@@ -211,6 +223,7 @@ class TestBlueStatistics(unittest.TestCase):
 
     def test_setUnsetResetActiveTelemetryCategory(self):
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
@@ -228,6 +241,7 @@ class TestBlueStatistics(unittest.TestCase):
         though every lookup hands out a wrapper of its own.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         name = "test category compared by name"
 
@@ -267,6 +281,7 @@ class TestBlueStatistics(unittest.TestCase):
         categories alone.
         """
         import blue
+        self._requireTelemetryEnabled(blue)
 
         self.restoreActiveTelemetryCategories()
 
